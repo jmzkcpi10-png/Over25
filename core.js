@@ -1,6 +1,6 @@
 /* Over 2.5 DataGaffer Analyzer - core logic (calculations, decision engine, paste parser). No DOM. */
 (function (root) {
-  const DEF = { pace: 90, prob: 75, goals: 3, home: 1.2, away: 1, shots: 20, sot: 10, big: 5, box: 15, hRate: 75, hGoals: 3.5, hSot: 10, hN: 100 };
+  const DEF = { pace: 84, prob: 70, goals: 3, home: 1.2, away: 1, shots: 20, sot: 10, big: 5, box: 15 };
   const MET = ['goals', 'corners', 'shots', 'sot'];
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
   const r = x => Math.round(x * 1e6) / 1e6;
@@ -18,15 +18,11 @@
     const N = [['Pace Score', num(d.pace), th.pace], ['DataGaffer Probability %', num(d.prob), th.prob],
       ['Total Projected Goals', T.ft_goals, th.goals], ['Home Projected Goals', num(d.ft_goals_h), th.home],
       ['Away Projected Goals', num(d.ft_goals_a), th.away], ['Total Shots', T.ft_shots, th.shots],
-      ['Total SOT', T.ft_sot, th.sot], ['Big Chances', T.ms_bigchances, th.big], ['Box Shots', T.ms_boxshots, th.box],
-      ['Historical Over 2.5 %', num(d.hRate), th.hRate], ['Historical Avg Goals', num(d.hGoals), th.hGoals],
-      ['Historical Avg SOT', num(d.hSot), th.hSot], ['Historical Sample Size', num(d.hN), th.hN]];
+      ['Total SOT', T.ft_sot, th.sot], ['Big Chances', T.ms_bigchances, th.big], ['Box Shots', T.ms_boxshots, th.box]];
     const C = N.map(([label, v, t]) => ({ label, value: v, rule: '≥ ' + t, status: v == null ? 'missing' : (r(v) >= r(t) ? 'pass' : 'fail') }));
     for (const [label, k] of [['Goals Grade', 'gGoals'], ['Pace Grade', 'gPace'], ['SOT Grade', 'gSot']]) {
       const v = d[k] || null; C.push({ label, value: v, rule: 'A or B', status: !v ? 'missing' : (v === 'A' || v === 'B' ? 'pass' : 'fail') });
     }
-    const lu = d.lineup || null;
-    C.push({ label: 'Lineup Confirmed', value: lu, rule: 'YES', status: !lu ? 'missing' : lu === 'YES' ? 'pass' : 'wait' });
     const count = s => C.filter(c => c.status === s).length;
     const p = poisson(T.ft_goals), odds = num(d.odds) > 1 ? num(d.odds) : null;
     const ev = (p == null || odds == null) ? null : p * odds - 1;
@@ -68,7 +64,7 @@
       ['h', 'a', 't'].forEach((s, i) => { if (vals[i] != null) assign(m, s, vals[i]); });
     };
     const val = t => parseFloat(t);
-    for (const raw of String(text || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').split(/\r?\n/)) {
+    for (const raw of String(text || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/[\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g, ' ').replace(/\r/g, '\n').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').split(/\r?\n/)) {
       const low = raw.replace(/\t/g, ' ').trim().toLowerCase(); if (!low) continue;
       const sm = low.match(SECRE); const secHit = sm && SECMAP(sm.join(' '));
       let body = low.replace(SECRE, ' ').replace(/over\s*2\.5/g, ' ');
@@ -106,6 +102,6 @@
     if (out.has('prob') && out.get('prob').value <= 1) out.get('prob').warn = 'Looks like a fraction, not a %';
     return { items: [...out.values()].filter(x => !x.conflict), issues };
   }
-  const api = { DEF, totals, poisson, analyze, parse, num };
+  const api = { VERSION: '4', DEF, totals, poisson, analyze, parse, num };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);

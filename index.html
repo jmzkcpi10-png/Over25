@@ -35,7 +35,7 @@ button.p{background:var(--ac);color:#04121f;border-color:var(--ac)}button.d{colo
 .hi{border-top:1px solid var(--line);padding:8px 0}.small{font-size:13px;color:var(--mu)}
 .pv{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}.pv input{width:26px;min-height:26px;flex:none}
 </style></head><body>
-<h1>Over 2.5 Analyzer</h1>
+<h1>Over 2.5 Analyzer <small id="ver" style="font-size:12px;color:var(--mu)"></small></h1>
 <div class="row"><button id="mQ" class="chip on">Quick</button><button id="mP" class="chip">Paste</button><button id="nw">New</button></div>
 <details id="paste" hidden open><summary>Paste DataGaffer stats</summary>
 <textarea id="pt" placeholder="Paste copied DataGaffer text here (Full Time / First Half / Second Half / Misc / Matchup Scores)" autocapitalize="off" autocorrect="off"></textarea>
@@ -46,7 +46,7 @@ button.p{background:var(--ac);color:#04121f;border-color:var(--ac)}button.d{colo
 <details id="st"><summary>Settings (thresholds)</summary><div id="sg"></div><div class="row"><button id="rt">Reset to defaults</button></div>
 <p class="small">Initial screening thresholds only, not proven profitable. Data stays on this device.</p></details>
 <div id="bar"><span id="bd" class="pill WAIT">WAIT</span><div class="m" id="bm"></div><button class="p" id="sv">Save</button></div>
-<script src="core.js"></script>
+<script src="core.js?v=4"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -64,7 +64,7 @@ ${FLD('Match Date (optional)',`<input type="date" data-k="date" value="${esc(S.d
 +BL('B. Full Time Projected',M4('ft'),1)+BL('C. First Half Projected',M4('h1'))+BL('D. Second Half Projected',M4('h2'))
 +BL('E. Misc Stats',[['Poss. %','ms_possession'],['Pressure','ms_pressure'],['Big Ch.','ms_bigchances'],['Box Shots','ms_boxshots']])
 +`<details><summary>F. Matchup Scores</summary>${[['Pace Score','pace'],['Probability %','prob'],['Value (DG)','value'],['Venue','venue'],['Regression','regression'],['Efficiency','efficiency']].map(([l,k])=>FLD(l,NI(k))).join('')}</details>`
-+`<details><summary>G. Historical Data</summary>${[['Hist. Over 2.5 %','hRate'],['Hist. Avg Goals','hGoals'],['Hist. Avg SOT','hSot'],['Sample Size','hN']].map(([l,k])=>FLD(l,NI(k))).join('')}${FLD('Goals Grade',SEL('gGoals',['A','B','C','D']))}${FLD('Pace Grade',SEL('gPace',['A','B','C','D']))}${FLD('SOT Grade',SEL('gSot',['A','B','C','D']))}${FLD('Lineup Confirmed',SEL('lineup',['YES','NO']))}</details>`;}
++`<details><summary>G. Grades</summary>${FLD('Goals Grade',SEL('gGoals',['A','B','C','D']))}${FLD('Pace Grade',SEL('gPace',['A','B','C','D']))}${FLD('SOT Grade',SEL('gSot',['A','B','C','D']))}</details>`;}
 function mname(){return (S.home||'Home')+' vs '+(S.away||'Away')}
 function render(){const R=Core.analyze(S,TH),T=R.totals;
  $$('output[data-t]').forEach(o=>{const v=T[o.dataset.t];o.textContent=v==null?'–':+v.toFixed(2)});
@@ -100,11 +100,11 @@ $('#hs').addEventListener('click',e=>{const t=e.target;if(t.dataset.f){FL=t.data
  if(t.dataset.x&&confirm('Delete this saved match?')){H=H.filter(x=>x.id!==t.dataset.x);sto('o25_hist',H);hist()}});
 $('#sv').onclick=()=>{const R=Core.analyze(S,TH),rec={id:ED||String(Date.now()),ts:Date.now(),name:mname(),data:{...S},result:{decision:R.decision,goals:R.totals.ft_goals,poisson:R.poisson,ev:R.ev,odds:R.odds,pass:R.pass,fail:R.fail,miss:R.miss}};
  const i=H.findIndex(x=>x.id===rec.id);if(i>=0)H[i]=rec;else H.unshift(rec);ED=rec.id;sto('o25_hist',H);hist();$('#sv').textContent='Saved ✓';setTimeout(()=>$('#sv').textContent='Save',1200)};
-const TL=[['pace','Pace Score ≥'],['prob','DG Probability % ≥'],['goals','Total Goals ≥'],['home','Home Goals ≥'],['away','Away Goals ≥'],['shots','Total Shots ≥'],['sot','Total SOT ≥'],['big','Big Chances ≥'],['box','Box Shots ≥'],['hRate','Hist. Over 2.5 % ≥'],['hGoals','Hist. Avg Goals ≥'],['hSot','Hist. Avg SOT ≥'],['hN','Hist. Sample ≥']];
+const TL=[['pace','Pace Score ≥'],['prob','DG Probability % ≥'],['goals','Total Goals ≥'],['home','Home Goals ≥'],['away','Away Goals ≥'],['shots','Total Shots ≥'],['sot','Total SOT ≥'],['big','Big Chances ≥'],['box','Box Shots ≥']];
 const setg=()=>{$('#sg').innerHTML=TL.map(([k,l])=>FLD(l,`<input inputmode="decimal" data-th="${k}" value="${TH[k]??Core.DEF[k]}">`)).join('')};
 $('#st').addEventListener('input',e=>{const k=e.target.dataset.th;if(!k)return;const v=Core.num(e.target.value.replace(',','.'));if(v==null)delete TH[k];else TH[k]=v;sto('o25_th',TH);render()});
 $('#rt').onclick=()=>{if(confirm('Reset all thresholds to defaults?')){TH={};sto('o25_th',TH);setg();render()}};
 $('#bar').addEventListener('click',e=>{if(e.target.id!=='sv'){$('#rs').open=true;$('#rs').scrollIntoView()}});
-build();setg();hist();render();
+$('#ver').textContent='v4 · parser '+Core.VERSION;build();setg();hist();render();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
