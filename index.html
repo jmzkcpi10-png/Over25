@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Over 2.5 Analyzer</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#0b1220"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Over 2.5">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#131c2e;--line:#243049;--tx:#e8edf6;--mu:#8b98b3;--ok:#22c55e;--no:#ef4444;--wa:#f59e0b;--ac:#38bdf8;box-sizing:border-box}
+*,*:before,*:after{box-sizing:border-box!important}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow-x:hidden}
+h1{font-size:20px;margin:4px 0 10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0 12px 10px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:600;font-size:17px;cursor:pointer}
+.g4{display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.hd b{color:var(--mu);font-size:13px;text-align:center}
+label,.l{font-size:14px;color:var(--mu)}
+input,select,textarea,button{font:inherit;font-size:18px;color:var(--tx);background:#0e1626;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:6px 8px;width:100%;min-width:0}
+input[inputmode]{text-align:center}input.opt{border-style:dashed}
+textarea{min-height:170px;font-size:16px}
+output{text-align:center;color:var(--ac);font-weight:700}
+button{width:auto;min-width:44px;cursor:pointer;background:#1b2740;font-weight:600}
+button.p{background:var(--ac);color:#04121f;border-color:var(--ac)}button.d{color:var(--no)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
+.chip.on{background:var(--ac);color:#04121f}
+.pill{display:inline-block;padding:6px 14px;border-radius:20px;font-weight:800;letter-spacing:.5px}
+.BET{background:var(--ok);color:#03160a}.WAIT{background:var(--wa);color:#1d1200}.REJECT{background:var(--no);color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{background:#0e1626;border-radius:10px;padding:8px 10px}.tile b{display:block;font-size:20px}
+.cr{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.pass{color:var(--ok)}.fail{color:var(--no)}.missing,.wait{color:var(--wa)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0f192bf2;border-top:1px solid var(--line);padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;gap:10px;align-items:center;z-index:5}
+#bar .m{flex:1;min-width:0;font-size:13px;color:var(--mu)}
+.hi{border-top:1px solid var(--line);padding:8px 0}.small{font-size:13px;color:var(--mu)}
+.pv{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}.pv input{width:26px;min-height:26px;flex:none}
+</style></head><body>
+<h1>Over 2.5 Analyzer</h1>
+<div class="row"><button id="mQ" class="chip on">Quick</button><button id="mP" class="chip">Paste</button><button id="nw">New</button></div>
+<details id="paste" hidden open><summary>Paste DataGaffer stats</summary>
+<textarea id="pt" placeholder="Paste copied DataGaffer text here (Full Time / First Half / Second Half / Misc / Matchup Scores)" autocapitalize="off" autocorrect="off"></textarea>
+<div class="row"><button class="p" id="pp">Parse &amp; Preview</button><button id="pc">Clear</button></div><div id="pv"></div></details>
+<form id="f" onsubmit="return false"><div id="secs"></div></form>
+<details id="rs" open><summary>Results</summary><div id="res"></div></details>
+<details id="hs"><summary>Match History</summary><div class="row" id="flt"></div><div id="hl"></div></details>
+<details id="st"><summary>Settings (thresholds)</summary><div id="sg"></div><div class="row"><button id="rt">Reset to defaults</button></div>
+<p class="small">Initial screening thresholds only, not proven profitable. Data stays on this device.</p></details>
+<div id="bar"><span id="bd" class="pill WAIT">WAIT</span><div class="m" id="bm"></div><button class="p" id="sv">Save</button></div>
+<script src="core.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sto=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Local storage unavailable (private mode?)')}};
+let S={},ED=null,TH=ld('o25_th',{}),H=ld('o25_hist',[]),FL='ALL';
+const NI=(k,o)=>`<input data-k="${k}" inputmode="decimal" enterkeyhint="next" autocomplete="off" ${o?'class="opt"':''} value="${esc(S[k]??'')}">`;
+const BL=(t,rows,open)=>`<details ${open?'open':''}><summary>${t}</summary><div class="g4 hd"><i></i><b>Home</b><b>Away</b><b>Total</b></div>${rows.map(([l,k])=>`<div class="g4"><label>${l}</label>${NI(k+'_h',1)}${NI(k+'_a',1)}<output data-t="${k}">–</output></div>`).join('')}</details>`;
+const M4=p=>[['Goals',p+'_goals'],['Corners',p+'_corners'],['Shots',p+'_shots'],['SOT',p+'_sot']];
+const SEL=(k,opts)=>`<select data-k="${k}"><option value="">–</option>${opts.map(o=>`<option ${S[k]===o?'selected':''}>${o}</option>`).join('')}</select>`;
+const FLD=(l,h)=>`<div class="g2"><label>${l}</label>${h}</div>`;
+function build(){$('#secs').innerHTML=
+`<details open><summary>A. Match Information</summary>
+${FLD('Home Team (required)',`<input data-k="home" value="${esc(S.home||'')}" autocapitalize="words">`)}${FLD('Away Team (required)',`<input data-k="away" value="${esc(S.away||'')}" autocapitalize="words">`)}
+${FLD('Match Date (optional)',`<input type="date" data-k="date" value="${esc(S.date||'')}">`)}${FLD('Market','<b>Over 2.5</b>')}${FLD('Market Odds (required, decimal)',NI('odds'))}</details>`
++BL('B. Full Time Projected',M4('ft'),1)+BL('C. First Half Projected',M4('h1'))+BL('D. Second Half Projected',M4('h2'))
++BL('E. Misc Stats',[['Poss. %','ms_possession'],['Pressure','ms_pressure'],['Big Ch.','ms_bigchances'],['Box Shots','ms_boxshots']])
++`<details><summary>F. Matchup Scores</summary>${[['Pace Score','pace'],['Probability %','prob'],['Value (DG)','value'],['Venue','venue'],['Regression','regression'],['Efficiency','efficiency']].map(([l,k])=>FLD(l,NI(k))).join('')}</details>`
++`<details><summary>G. Historical Data</summary>${[['Hist. Over 2.5 %','hRate'],['Hist. Avg Goals','hGoals'],['Hist. Avg SOT','hSot'],['Sample Size','hN']].map(([l,k])=>FLD(l,NI(k))).join('')}${FLD('Goals Grade',SEL('gGoals',['A','B','C','D']))}${FLD('Pace Grade',SEL('gPace',['A','B','C','D']))}${FLD('SOT Grade',SEL('gSot',['A','B','C','D']))}${FLD('Lineup Confirmed',SEL('lineup',['YES','NO']))}</details>`;}
+function mname(){return (S.home||'Home')+' vs '+(S.away||'Away')}
+function render(){const R=Core.analyze(S,TH),T=R.totals;
+ $$('output[data-t]').forEach(o=>{const v=T[o.dataset.t];o.textContent=v==null?'–':+v.toFixed(2)});
+ const bd=$('#bd');bd.textContent=R.decision;bd.className='pill '+R.decision;
+ $('#bm').innerHTML=`✓${R.pass} ✗${R.fail} ?${R.miss}<br>EV ${R.ev==null?'n/a':(R.ev*100).toFixed(1)+'%'}`;
+ const f=(v,d=2)=>v==null?'–':(+v).toFixed(d),n=k=>Core.num(S[k]);
+ const rows=[...R.criteria].sort((a,b)=>({fail:0,wait:1,missing:1,pass:2}[a.status]-{fail:0,wait:1,missing:1,pass:2}[b.status]));
+ $('#res').innerHTML=`<div class="row" style="align-items:center"><div><b>${esc(mname())}</b><div class="small">Over 2.5 @ ${R.odds?f(R.odds):'no odds'}</div></div><span class="pill ${R.decision}" style="flex:none">${R.decision}</span></div>
+ <div class="tiles"><div class="tile"><span class="l">Proj. Total Goals</span><b>${f(T.ft_goals)}</b></div><div class="tile"><span class="l">Home / Away Goals</span><b>${f(n('ft_goals_h'))} / ${f(n('ft_goals_a'))}</b></div>
+ <div class="tile"><span class="l">Total Shots</span><b>${f(T.ft_shots,1)}</b></div><div class="tile"><span class="l">Total SOT</span><b>${f(T.ft_sot,1)}</b></div>
+ <div class="tile"><span class="l">DataGaffer Probability</span><b>${n('prob')==null?'–':n('prob')+'%'}</b></div><div class="tile"><span class="l">Poisson Over 2.5</span><b>${R.poisson==null?'–':(R.poisson*100).toFixed(1)+'%'}</b></div>
+ <div class="tile"><span class="l">Market Odds</span><b>${R.odds?f(R.odds):'–'}</b></div><div class="tile"><span class="l">Expected Value (Poisson)</span><b>${R.ev==null?'–':(R.ev*100).toFixed(1)+'%'}</b></div></div>
+ <p class="small">DataGaffer Probability/Value are reference inputs; Poisson Probability and EV are calculated here. Never interchangeable.${n('value')!=null?' DG Value: '+n('value')+'.':''}</p>
+ <p><b>${R.pass}</b> passed · <b class="fail">${R.fail}</b> failed · <b class="missing">${R.miss}</b> missing/unconfirmed</p>
+ ${rows.map(c=>`<div class="cr"><span>${c.status==='pass'?'✓':c.status==='fail'?'✗':'?'} ${c.label}</span><span class="${c.status}">${c.value??'—'} (${c.rule})</span></div>`).join('')}
+ ${R.reasons.length?`<p class="small"><b>Why not BET:</b><br>${R.reasons.map(esc).join('<br>')}</p>`:''}`;return R}
+function next(el){const a=$$('#f [data-k]:not(select):not([type=date])');const i=a.indexOf(el);if(a[i+1]){a[i+1].closest('details').open=true;a[i+1].focus()}}
+$('#f').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;let v=e.target.value;
+ if(e.target.inputMode==='decimal'){v=v.replace(',','.');if(v!==e.target.value)e.target.value=v;S[k]=v;if(/^\d+\.\d{2}$/.test(v)&&!/^(odds|hN)$/.test(k))next(e.target)}else S[k]=v;render()});
+$('#f').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.preventDefault();next(e.target)}});
+$('#mQ').onclick=()=>{$('#paste').hidden=true;$('#mQ').classList.add('on');$('#mP').classList.remove('on')};
+$('#mP').onclick=()=>{$('#paste').hidden=false;$('#paste').open=true;$('#mP').classList.add('on');$('#mQ').classList.remove('on')};
+const LBLS={home:'Home Team',away:'Away Team'};const lab=k=>{const m=k.match(/^(ft|h1|h2|ms)_(\w+?)_([ha])$/);if(!m)return k;return ({ft:'FT',h1:'1H',h2:'2H',ms:'Misc'})[m[1]]+' '+m[2]+' '+(m[3]==='h'?'Home':'Away')};
+let PI=[];
+$('#pp').onclick=()=>{const r=Core.parse($('#pt').value);PI=r.items;$('#pv').innerHTML=(PI.length?PI.map((it,i)=>{const cur=S[it.key],diff=cur!=null&&cur!==''&&+cur!==it.value;return `<label class="pv"><input type="checkbox" data-i="${i}" ${it.warn||diff?'':'checked'}><span style="flex:1">${esc(lab(it.key))}: <b>${it.value}</b>${diff?` <span class="missing">(replaces ${esc(cur)})</span>`:''}${it.warn?` <span class="fail">⚠ ${esc(it.warn)}</span>`:''}</span></label>`}).join('')+`<p class="small">Unchecked = not applied (conflicts/warnings/replacements need your tick). Nothing recognised is guessed.</p><button class="p" id="ap" style="width:100%">Apply checked values</button>`:'<p class="missing">No values recognised.</p>')+(r.issues.length?`<p class="small missing">Needs manual entry:<br>${r.issues.map(esc).join('<br>')}</p>`:'');
+ const ap=$('#ap');if(ap)ap.onclick=()=>{$$('#pv [data-i]').forEach(c=>{if(c.checked)S[PI[c.dataset.i].key]=String(PI[c.dataset.i].value)});$('#pt').value='';$('#pv').innerHTML='<p class="pass">Applied. Pasted text cleared (not stored).</p>';build();render();$('#mQ').click()}};
+$('#pc').onclick=()=>{$('#pt').value='';$('#pv').innerHTML=''};
+$('#nw').onclick=()=>{if(confirm('Clear the form and start a new match?')){S={};ED=null;build();render()}};
+const hist=()=>{$('#flt').innerHTML=['ALL','BET','WAIT','REJECT'].map(x=>`<button class="chip ${FL===x?'on':''}" data-f="${x}">${x}</button>`).join('');
+ const L=H.filter(h=>FL==='ALL'||h.result.decision===FL);$('#hl').innerHTML=L.length?L.map(h=>`<div class="hi"><b>${esc(h.name)}</b> <span class="pill ${h.result.decision}" style="padding:2px 8px;font-size:12px">${h.result.decision}</span><div class="small">${new Date(h.ts).toLocaleString()} · Goals ${h.result.goals??'–'} · EV ${h.result.ev==null?'n/a':(h.result.ev*100).toFixed(1)+'%'}</div><div class="row"><button data-o="${h.id}">View / Edit</button><button class="d" data-x="${h.id}">Delete</button></div></div>`).join(''):'<p class="small">No saved matches.</p>'};
+$('#hs').addEventListener('click',e=>{const t=e.target;if(t.dataset.f){FL=t.dataset.f;hist()}
+ if(t.dataset.o){const h=H.find(x=>x.id===t.dataset.o);S={...h.data};ED=h.id;build();render();scrollTo(0,0)}
+ if(t.dataset.x&&confirm('Delete this saved match?')){H=H.filter(x=>x.id!==t.dataset.x);sto('o25_hist',H);hist()}});
+$('#sv').onclick=()=>{const R=Core.analyze(S,TH),rec={id:ED||String(Date.now()),ts:Date.now(),name:mname(),data:{...S},result:{decision:R.decision,goals:R.totals.ft_goals,poisson:R.poisson,ev:R.ev,odds:R.odds,pass:R.pass,fail:R.fail,miss:R.miss}};
+ const i=H.findIndex(x=>x.id===rec.id);if(i>=0)H[i]=rec;else H.unshift(rec);ED=rec.id;sto('o25_hist',H);hist();$('#sv').textContent='Saved ✓';setTimeout(()=>$('#sv').textContent='Save',1200)};
+const TL=[['pace','Pace Score ≥'],['prob','DG Probability % ≥'],['goals','Total Goals ≥'],['home','Home Goals ≥'],['away','Away Goals ≥'],['shots','Total Shots ≥'],['sot','Total SOT ≥'],['big','Big Chances ≥'],['box','Box Shots ≥'],['hRate','Hist. Over 2.5 % ≥'],['hGoals','Hist. Avg Goals ≥'],['hSot','Hist. Avg SOT ≥'],['hN','Hist. Sample ≥']];
+const setg=()=>{$('#sg').innerHTML=TL.map(([k,l])=>FLD(l,`<input inputmode="decimal" data-th="${k}" value="${TH[k]??Core.DEF[k]}">`)).join('')};
+$('#st').addEventListener('input',e=>{const k=e.target.dataset.th;if(!k)return;const v=Core.num(e.target.value.replace(',','.'));if(v==null)delete TH[k];else TH[k]=v;sto('o25_th',TH);render()});
+$('#rt').onclick=()=>{if(confirm('Reset all thresholds to defaults?')){TH={};sto('o25_th',TH);setg();render()}};
+$('#bar').addEventListener('click',e=>{if(e.target.id!=='sv'){$('#rs').open=true;$('#rs').scrollIntoView()}});
+build();setg();hist();render();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
