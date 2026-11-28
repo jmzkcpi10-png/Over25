@@ -52,7 +52,7 @@
   const NUM = /-?\d+(?:\.\d+)?%?/g;
 
   function parse(text) {
-    const out = new Map(), issues = [], tots = {}; let sec = null, pend = null, cols = null;
+    const out = new Map(), issues = [], tots = {}; let sec = null, pend = null, cols = null, tIdx = 0; const names = { h: [], a: [] };
     const put = (k, v) => { if (out.has(k) && out.get(k).value !== v) { out.get(k).conflict = true; issues.push(`Conflicting values for ${k}: left empty`); } else if (!out.has(k)) out.set(k, { key: k, value: v }); };
     const assign = (m, side, v) => {
       if (SINGLE.includes(m)) { if (side) return issues.push(`${m}: unexpected Home/Away`); put(m, v); return; }
@@ -68,7 +68,7 @@
       ['h', 'a', 't'].forEach((s, i) => { if (vals[i] != null) assign(m, s, vals[i]); });
     };
     const val = t => parseFloat(t);
-    for (const raw of String(text || '').split(/\r?\n/)) {
+    for (const raw of String(text || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').split(/\r?\n/)) {
       const low = raw.replace(/\t/g, ' ').trim().toLowerCase(); if (!low) continue;
       const sm = low.match(SECRE); const secHit = sm && SECMAP(sm.join(' '));
       let body = low.replace(SECRE, ' ').replace(/over\s*2\.5/g, ' ');
@@ -77,15 +77,28 @@
       if (/\d,\d/.test(body)) { issues.push(`Ambiguous comma number, skipped: "${raw.trim()}"`); continue; }
       const nums = (body.match(NUM) || []).map(val), labs = [...body.matchAll(LRE)].map(x => LBL.find(l => l[0] === x[1])[1]);
       const rl = /^\s*(home|away|total)\b/.exec(body), side = rl ? rl[1][0] : null;
-      if (labs.length >= 2 && !nums.length) { finish(); cols = labs; continue; }
+      if (labs.length >= 2 && !nums.length) { finish(); cols = labs; tIdx = 0; continue; }
       if (labs.length === 1 && !nums.length) { finish(); cols = null; pend = { m: labs[0], v: [], named: {} }; continue; }
       if (rl && cols && !labs.length) { if (nums.length === cols.length) cols.forEach((m, i) => assign(m, side, nums[i])); else issues.push(`Row "${raw.trim()}": ${nums.length} values for ${cols.length} columns, skipped`); continue; }
+      if (cols && !rl && !labs.length && nums.length) {
+        if (cols.every(m => SINGLE.includes(m))) { if (nums.length === cols.length) cols.forEach((m, i) => assign(m, null, nums[i])); else issues.push(`Score row "${raw.trim()}": ${nums.length} values for ${cols.length} columns, skipped`); continue; }
+        if (nums.length !== cols.length) { tIdx++; issues.push(`Team row "${raw.trim()}": ${nums.length} values for ${cols.length} columns, skipped`); continue; }
+        if (tIdx > 1) { issues.push(`Extra team row "${raw.trim()}" skipped`); continue; }
+        const sd = tIdx++ === 0 ? 'h' : 'a', rr = raw.replace(/\t/g, ' ');
+        const nm = raw.includes('\t') ? raw.split('\t')[0].trim() : rr.trim().replace(/(\s+-?\d[\d.]*%?)+$/, '');
+        if (nm) names[sd].push(nm); cols.forEach((m, i) => assign(m, sd, nums[i])); continue;
+      }
       if (rl && pend && !labs.length) { if (nums.length === 1) pend.named[side] = nums[0]; else issues.push(`Row "${raw.trim()}" unreadable`); continue; }
       if (labs.length === 1 && nums.length) { finish(); cols = null; pend = { m: labs[0], v: nums, named: {} }; finish(); continue; }
       if (!labs.length && nums.length && pend) { pend.v.push(...nums); continue; }
       if (nums.length) issues.push(`Could not read: "${raw.trim()}"`);
     }
     finish();
+    for (const [s2, key] of [['h', 'home'], ['a', 'away']]) {
+      const u = [...new Set(names[s2])];
+      if (u.length === 1) out.set(key, { key, value: u[0], note: 'first team row = Home, second = Away' });
+      else if (u.length > 1) issues.push(`${key} team name differs between sections (${u.join(' / ')}): enter manually`);
+    }
     for (const [k, t] of Object.entries(tots)) {
       const h = out.get(k + '_h'), a = out.get(k + '_a');
       if (h && a && Math.abs(h.value + a.value - t) > 0.051) { h.warn = a.warn = `Home+Away ≠ Total (${t}) in paste`; issues.push(`${k}: Home + Away does not equal pasted Total ${t}: confirm manually`); }
